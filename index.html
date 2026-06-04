@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NationClicker</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #140505;
+  --gold: #FFD700;
+  --gold-dim: rgba(255,215,0,0.35);
+  --panel: rgba(38,13,5,0.92);
+}
+
+html { background: var(--bg); }
+body {
+  background: var(--bg);
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; padding: 12px 12px 90px; min-height: 100dvh; }
+.screen.active { display: block; }
+
+/* ── TEXT ── */
+h1 { font-size: 24px; color: var(--gold); margin-bottom: 10px; text-align: center; }
+
+/* ── INPUT ── */
+input[type=text] {
+  width: 100%;
+  background: #260d0d;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  color: #fff;
+  font-size: 16px;
+  padding: 10px 12px;
+  outline: none;
+  margin-bottom: 10px;
+}
+input::placeholder { color: #555; }
+
+/* ── BUTTONS ── */
+button {
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+  color: var(--gold);
+  font-size: 15px;
+  padding: 10px 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+  transition: filter .12s;
+}
+button:active { filter: brightness(1.35); }
+button:disabled { opacity: .35; pointer-events: none; }
+
+/* ── COUNTRY LIST ── */
+#land-liste { display: flex; flex-direction: column; gap: 6px; }
+.land-btn {
+  background: #1e0808;
+  border: 1px solid rgba(180,130,0,.5);
+  border-radius: 6px;
+  color: #fff;
+  font-size: 16px;
+  padding: 13px 14px;
+  text-align: left;
+  width: 100%;
+}
+.land-btn:active { background: #3d1010; border-color: var(--gold); }
+
+/* ── STATS BOX ── */
+#stats-box {
+  background: var(--panel);
+  border: 1px solid var(--gold-dim);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+#ruhm-anzeige { font-size: 36px; color: var(--gold); font-weight: bold; line-height: 1.1; }
+#rps-anzeige  { font-size: 18px; color: #dadada; margin: 3px 0; }
+#land-anzeige { font-size: 15px; color: #d9b866; margin-top: 4px; }
+#rang-anzeige { font-size: 13px; color: #777; margin-top: 2px; }
+
+/* ── CLICK BUTTON ── */
+#klick-btn {
+  width: 100%;
+  background: #991a0d;
+  border-radius: 12px;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--gold);
+  padding: 18px 10px;
+  margin: 8px 0;
+  display: block;
+  transform-origin: center;
+  animation: pulse 1.3s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+.flash-gold { animation: flashGold .22s ease-out forwards !important; }
+@keyframes flashGold {
+  from { filter: brightness(2.2) sepia(1) saturate(4); }
+  to   { filter: none; }
+}
+
+/* ── NAV ROW ── */
+.nav-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.btn-gray { background: #1e1e1e; border-color: #555; color: #999; font-size: 12px; }
+.btn-blue { background: #0d2650; font-size: 14px; }
+.btn-amber { background: #2e1a00; font-size: 14px; }
+
+/* ── WEIHEN BTN ── */
+#weihen-btn {
+  width: 100%;
+  background: #4a2e00;
+  font-size: 19px;
+  padding: 13px;
+  margin-bottom: 10px;
+}
+
+/* ── UPGRADE DIVIDER ── */
+#upgrade-label {
+  text-align: center;
+  color: rgba(255,215,0,.5);
+  font-size: 13px;
+  margin: 4px 0 8px;
+}
+
+/* ── UPGRADES ── */
+#upgrades-list { display: flex; flex-direction: column; gap: 8px; }
+.upg-btn {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 15px;
+  min-height: 60px;
+  white-space: pre-line;
+  line-height: 1.45;
+}
+.upg-0 { background: #38170a; }
+.upg-1 { background: #0d1a38; }
+.upg-2 { background: #332600; }
+.upg-3 { background: #26001a; }
+.upg-4 { background: #042528; }
+.upg-5 { background: #0d280a; }
+
+/* ── FLOAT ANIMATIONS ── */
+.float-lbl {
+  position: fixed;
+  pointer-events: none;
+  font-size: 20px;
+  font-weight: bold;
+  color: var(--gold);
+  animation: floatUp .85s ease-out forwards;
+  z-index: 200;
+  white-space: nowrap;
+}
+@keyframes floatUp {
+  from { opacity:1; transform:translateY(0); }
+  to   { opacity:0; transform:translateY(-110px); }
+}
+
+/* ── LEADERBOARD ── */
+#rang-liste { margin-bottom: 12px; }
+.rang-entry { font-size: 15px; padding: 10px 0; border-bottom: 1px solid rgba(255,215,0,.1); }
+.r-gold   { color: var(--gold); font-weight: bold; }
+.r-silver { color: #c0c0c0; }
+.r-bronze { color: #cd7f32; }
+
+/* ── OVERLAY ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.8);
+  z-index: 100;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 50px 14px 20px;
+  overflow-y: auto;
+}
+.ov-panel {
+  background: #1a0a03;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  padding: 22px;
+  width: 100%;
+  max-width: 440px;
+  animation: popIn .18s ease-out;
+}
+@keyframes popIn { from{transform:scale(.85);opacity:0} to{transform:scale(1);opacity:1} }
+.ov-panel h2 { color: var(--gold); font-size: 22px; margin-bottom: 10px; }
+.ov-sep { height: 1px; background: rgba(255,215,0,.4); margin: 10px 0; }
+.ov-panel p  { color: #ddd; margin: 5px 0; font-size: 15px; }
+.big-num { font-size: 32px; color: var(--gold); font-weight: bold; }
+.dim-txt { font-size: 13px; color: #888; }
+.grn-txt { font-size: 13px; color: #7dd97d; }
+.ov-row  { display: flex; gap: 12px; margin-top: 14px; }
+.ov-row button { flex: 1; padding: 14px; font-size: 16px; }
+.btn-cancel  { background: #333; border-color: #666; color: #ccc; }
+.btn-confirm { background: #4a2e00; }
+.btn-close   { background: #2e1f00; width: 100%; padding: 14px; font-size: 16px; margin-top: 10px; }
+.btn-back    { background: #222; border-color: #666; color: #ccc; width: 100%; padding: 13px; font-size: 15px; margin-top: 8px; }
+
+/* ── WEIHE FEEDBACK ── */
+.weihe-fb {
+  position: fixed;
+  bottom: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 18px;
+  color: var(--gold);
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
+  animation: floatUp 1.4s ease-out forwards;
+  z-index: 200;
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ COUNTRY SELECTION ═══════════════════ -->
+<div id="screen-land" class="screen">
+  <h1>🌍 Land wählen</h1>
+  <input type="text" id="land-suche" placeholder="Land suchen...">
+  <div id="land-liste"></div>
+</div>
+
+<!-- ═══════════════════ MAIN GAME ═══════════════════ -->
+<div id="screen-main" class="screen">
+  <div id="stats-box">
+    <div id="ruhm-anzeige">⚔  0</div>
+    <div id="rps-anzeige">+0 / Sek</div>
+    <div id="land-anzeige"></div>
+    <div id="rang-anzeige">Rang: lädt...</div>
+  </div>
+
+  <button id="klick-btn">Für ? klicken!</button>
+
+  <div class="nav-row">
+    <button class="btn-gray" id="btn-land-wechseln">Land wechseln</button>
+    <button class="btn-blue" id="btn-rangliste">🏆 Rangliste</button>
+    <button class="btn-amber" id="btn-beitrag">📜 Heldenakte</button>
+  </div>
+
+  <button id="weihen-btn" disabled>🏛  Ruhm weihen  (0)</button>
+
+  <div id="upgrade-label">─ &nbsp; Einheiten &nbsp; ─</div>
+  <div id="upgrades-list"></div>
+</div>
+
+<!-- ═══════════════════ LEADERBOARD ═══════════════════ -->
+<div id="screen-rangliste" class="screen">
+  <h1>🏆 Rangliste</h1>
+  <input type="text" id="rang-suche" placeholder="Land suchen...">
+  <div id="rang-liste">Laden...</div>
+  <button class="btn-back" id="btn-zurueck">← Zurück</button>
+</div>
+
+<!-- ═══════════════════ OVERLAY: HELDENAKTE ═══════════════════ -->
+<div id="ov-beitrag" class="overlay" style="display:none">
+  <div class="ov-panel">
+    <h2>⚔ Heldenakte</h2>
+    <div class="ov-sep"></div>
+    <p id="btr-land" style="font-size:18px"></p>
+    <p id="btr-rang" class="dim-txt"></p>
+    <p class="dim-txt">Aktueller Ruhm</p>
+    <p id="btr-ruhm" class="big-num">0 ⚔</p>
+    <p id="btr-rps" style="color:#ddd;font-size:14px"></p>
+    <div class="ov-sep"></div>
+    <p class="dim-txt">Dem Volk insgesamt geweiht</p>
+    <p id="btr-geweiht" style="font-size:24px;color:#e6b833;font-weight:bold"></p>
+    <p id="btr-bonus" class="grn-txt"></p>
+    <p id="btr-naechste" class="dim-txt"></p>
+    <div class="ov-sep"></div>
+    <p style="color:var(--gold);font-size:14px;margin-bottom:4px">Einheiten im Dienst</p>
+    <div id="btr-einheiten"></div>
+    <button class="btn-close" onclick="schliesseOverlay('ov-beitrag')">Schließen</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ OVERLAY: WEIHEN CONFIRM ═══════════════════ -->
+<div id="ov-weihen" class="overlay" style="display:none">
+  <div class="ov-panel">
+    <h2 style="text-align:center">🏛 Ruhm weihen?</h2>
+    <p id="weihen-info" style="text-align:center;color:#ddd;font-size:16px;margin:10px 0;white-space:pre-line"></p>
+    <p id="weihen-bonus" style="text-align:center;font-size:13px;color:#7dd97d;white-space:pre-line"></p>
+    <div class="ov-row">
+      <button class="btn-cancel" onclick="schliesseOverlay('ov-weihen')">Abbrechen</button>
+      <button class="btn-confirm" id="weihen-ja">Weihen!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ────────────────────────────────────────────────────────────
+// CONSTANTS
+// ────────────────────────────────────────────────────────────
+const DB_URL        = 'https://nationclicker-aafbc-default-rtdb.europe-west1.firebasedatabase.app';
+const SAVE_KEY      = 'nc_save';
+const LAND_KEY      = 'nc_land';
+const PASSIV_INT    = 2.5;
+const BONUS_SCHWELLEN     = [1000, 10000, 100000, 1000000, 10000000];
+const UPGRADE_STARTKOSTEN = [10, 100, 1000, 10000, 100000, 25];
+const UPGRADE_EMOJIS      = ['🤝','📢','⚽','🏛','🗽','👆'];
+const UPGRADE_NAMES       = ['Botschafter','Propagandabuero','Nationalmannschaft','UN-Sitz','Weltwunder','Klickkraft'];
+const UPGRADE_RPS         = [1, 3, 10, 50, 333, 0];
+
+const LAENDER = [
+  {n:'Afghanistan',f:'[AF]'},{n:'Ägypten',f:'[EG]'},{n:'Albanien',f:'[AL]'},
+  {n:'Algerien',f:'[DZ]'},{n:'Andorra',f:'[AD]'},{n:'Angola',f:'[AO]'},
+  {n:'Antigua und Barbuda',f:'[AG]'},{n:'Äquatorialguinea',f:'[GQ]'},
+  {n:'Argentinien',f:'[AR]'},{n:'Armenien',f:'[AM]'},{n:'Aserbaidschan',f:'[AZ]'},
+  {n:'Äthiopien',f:'[ET]'},{n:'Australien',f:'[AU]'},{n:'Bahamas',f:'[BS]'},
+  {n:'Bahrain',f:'[BH]'},{n:'Bangladesch',f:'[BD]'},{n:'Barbados',f:'[BB]'},
+  {n:'Belarus',f:'[BY]'},{n:'Belgien',f:'[BE]'},{n:'Belize',f:'[BZ]'},
+  {n:'Benin',f:'[BJ]'},{n:'Bhutan',f:'[BT]'},{n:'Bolivien',f:'[BO]'},
+  {n:'Bosnien und Herzegowina',f:'[BA]'},{n:'Botswana',f:'[BW]'},
+  {n:'Brasilien',f:'[BR]'},{n:'Brunei',f:'[BN]'},{n:'Bulgarien',f:'[BG]'},
+  {n:'Burkina Faso',f:'[BF]'},{n:'Burundi',f:'[BI]'},{n:'Chile',f:'[CL]'},
+  {n:'China',f:'[CN]'},{n:'Costa Rica',f:'[CR]'},{n:'Dänemark',f:'[DK]'},
+  {n:'Deutschland',f:'[DE]'},{n:'Dominica',f:'[DM]'},
+  {n:'Dominikanische Republik',f:'[DO]'},{n:'Dschibuti',f:'[DJ]'},
+  {n:'Ecuador',f:'[EC]'},{n:'El Salvador',f:'[SV]'},
+  {n:'Elfenbeinküste',f:'[CI]'},{n:'Eritrea',f:'[ER]'},{n:'Estland',f:'[EE]'},
+  {n:'Eswatini',f:'[SZ]'},{n:'Fidschi',f:'[FJ]'},{n:'Finnland',f:'[FI]'},
+  {n:'Frankreich',f:'[FR]'},{n:'Gabun',f:'[GA]'},{n:'Gambia',f:'[GM]'},
+  {n:'Georgien',f:'[GE]'},{n:'Ghana',f:'[GH]'},{n:'Grenada',f:'[GD]'},
+  {n:'Griechenland',f:'[GR]'},{n:'Guatemala',f:'[GT]'},{n:'Guinea',f:'[GN]'},
+  {n:'Guinea-Bissau',f:'[GW]'},{n:'Guyana',f:'[GY]'},{n:'Haiti',f:'[HT]'},
+  {n:'Honduras',f:'[HN]'},{n:'Indien',f:'[IN]'},{n:'Indonesien',f:'[ID]'},
+  {n:'Irak',f:'[IQ]'},{n:'Iran',f:'[IR]'},{n:'Irland',f:'[IE]'},
+  {n:'Island',f:'[IS]'},{n:'Israel',f:'[IL]'},{n:'Italien',f:'[IT]'},
+  {n:'Jamaika',f:'[JM]'},{n:'Japan',f:'[JP]'},{n:'Jemen',f:'[YE]'},
+  {n:'Jordanien',f:'[JO]'},{n:'Kambodscha',f:'[KH]'},{n:'Kamerun',f:'[CM]'},
+  {n:'Kanada',f:'[CA]'},{n:'Kap Verde',f:'[CV]'},{n:'Kasachstan',f:'[KZ]'},
+  {n:'Katar',f:'[QA]'},{n:'Kenia',f:'[KE]'},{n:'Kirgisistan',f:'[KG]'},
+  {n:'Kiribati',f:'[KI]'},{n:'Kolumbien',f:'[CO]'},{n:'Komoren',f:'[KM]'},
+  {n:'Kongo',f:'[CG]'},{n:'Kroatien',f:'[HR]'},{n:'Kuba',f:'[CU]'},
+  {n:'Kuwait',f:'[KW]'},{n:'Laos',f:'[LA]'},{n:'Lesotho',f:'[LS]'},
+  {n:'Lettland',f:'[LV]'},{n:'Libanon',f:'[LB]'},{n:'Liberia',f:'[LR]'},
+  {n:'Libyen',f:'[LY]'},{n:'Liechtenstein',f:'[LI]'},{n:'Litauen',f:'[LT]'},
+  {n:'Luxemburg',f:'[LU]'},{n:'Madagaskar',f:'[MG]'},{n:'Malawi',f:'[MW]'},
+  {n:'Malaysia',f:'[MY]'},{n:'Malediven',f:'[MV]'},{n:'Mali',f:'[ML]'},
+  {n:'Malta',f:'[MT]'},{n:'Marokko',f:'[MA]'},{n:'Marshallinseln',f:'[MH]'},
+  {n:'Mauretanien',f:'[MR]'},{n:'Mauritius',f:'[MU]'},{n:'Mexiko',f:'[MX]'},
+  {n:'Mikronesien',f:'[FM]'},{n:'Moldau',f:'[MD]'},{n:'Monaco',f:'[MC]'},
+  {n:'Mongolei',f:'[MN]'},{n:'Montenegro',f:'[ME]'},{n:'Mosambik',f:'[MZ]'},
+  {n:'Myanmar',f:'[MM]'},{n:'Namibia',f:'[NA]'},{n:'Nauru',f:'[NR]'},
+  {n:'Nepal',f:'[NP]'},{n:'Neuseeland',f:'[NZ]'},{n:'Nicaragua',f:'[NI]'},
+  {n:'Niederlande',f:'[NL]'},{n:'Niger',f:'[NE]'},{n:'Nigeria',f:'[NG]'},
+  {n:'Nordkorea',f:'[KP]'},{n:'Nordmazedonien',f:'[MK]'},{n:'Norwegen',f:'[NO]'},
+  {n:'Oman',f:'[OM]'},{n:'Österreich',f:'[AT]'},{n:'Pakistan',f:'[PK]'},
+  {n:'Palau',f:'[PW]'},{n:'Panama',f:'[PA]'},{n:'Papua-Neuguinea',f:'[PG]'},
+  {n:'Paraguay',f:'[PY]'},{n:'Peru',f:'[PE]'},{n:'Philippinen',f:'[PH]'},
+  {n:'Polen',f:'[PL]'},{n:'Portugal',f:'[PT]'},{n:'Ruanda',f:'[RW]'},
+  {n:'Rumänien',f:'[RO]'},{n:'Russland',f:'[RU]'},{n:'Salomonen',f:'[SB]'},
+  {n:'Sambia',f:'[ZM]'},{n:'Samoa',f:'[WS]'},{n:'San Marino',f:'[SM]'},
+  {n:'São Tomé und Príncipe',f:'[ST]'},{n:'Saudi-Arabien',f:'[SA]'},
+  {n:'Schweden',f:'[SE]'},{n:'Schweiz',f:'[CH]'},{n:'Senegal',f:'[SN]'},
+  {n:'Serbien',f:'[RS]'},{n:'Sierra Leone',f:'[SL]'},{n:'Simbabwe',f:'[ZW]'},
+  {n:'Singapur',f:'[SG]'},{n:'Slowakei',f:'[SK]'},{n:'Slowenien',f:'[SI]'},
+  {n:'Somalia',f:'[SO]'},{n:'Spanien',f:'[ES]'},{n:'Sri Lanka',f:'[LK]'},
+  {n:'St. Kitts und Nevis',f:'[KN]'},{n:'St. Lucia',f:'[LC]'},
+  {n:'St. Vincent und die Grenadinen',f:'[VC]'},{n:'Südafrika',f:'[ZA]'},
+  {n:'Sudan',f:'[SD]'},{n:'Südkorea',f:'[KR]'},{n:'Südsudan',f:'[SS]'},
+  {n:'Suriname',f:'[SR]'},{n:'Syrien',f:'[SY]'},{n:'Tadschikistan',f:'[TJ]'},
+  {n:'Tansania',f:'[TZ]'},{n:'Thailand',f:'[TH]'},{n:'Timor-Leste',f:'[TL]'},
+  {n:'Togo',f:'[TG]'},{n:'Tonga',f:'[TO]'},{n:'Trinidad und Tobago',f:'[TT]'},
+  {n:'Tschad',f:'[TD]'},{n:'Tschechien',f:'[CZ]'},{n:'Tunesien',f:'[TN]'},
+  {n:'Türkei',f:'[TR]'},{n:'Turkmenistan',f:'[TM]'},{n:'Tuvalu',f:'[TV]'},
+  {n:'Uganda',f:'[UG]'},{n:'Ukraine',f:'[UA]'},{n:'Ungarn',f:'[HU]'},
+  {n:'Uruguay',f:'[UY]'},{n:'USA',f:'[US]'},{n:'Usbekistan',f:'[UZ]'},
+  {n:'Vanuatu',f:'[VU]'},{n:'Venezuela',f:'[VE]'},
+  {n:'Vereinigte Arabische Emirate',f:'[AE]'},{n:'Vereinigtes Königreich',f:'[GB]'},
+  {n:'Vietnam',f:'[VN]'},{n:'Zentralafrikanische Republik',f:'[CF]'},
+  {n:'Zypern',f:'[CY]'},
+];
+
+// ────────────────────────────────────────────────────────────
+// STATE
+// ────────────────────────────────────────────────────────────
+const state = {
+  ruhm: 0,
+  ruhmProSek: 0,
+  klickKraft: 1,
+  weihenAnzahl: 0,
+  weihenMult: 1.0,
+  gesamtEingezahlt: 0,
+  landName: '',
+  landFlagge: '',
+  rangText: 'Rang: lädt...',
+  letzterUpload: 0,
+  letzterHochgeladen: 0,
+  passivTimer: 0,
+  upgrades: makeUpgrades(),
+};
+
+function makeUpgrades() {
+  return UPGRADE_STARTKOSTEN.map((k, i) => ({
+    kosten: k,
+    anzahl: 0,
+    rps: UPGRADE_RPS[i],
+    klick: i === 5 ? 1 : 0,
+    typ: i === 5 ? 'klick' : 'rps',
+  }));
+}
+
+function resetState() {
+  state.ruhm = 0; state.ruhmProSek = 0; state.klickKraft = 1;
+  state.weihenAnzahl = 0; state.weihenMult = 1.0; state.gesamtEingezahlt = 0;
+  state.landName = ''; state.landFlagge = ''; state.rangText = 'Rang: lädt...';
+  state.letzterHochgeladen = 0; state.letzterUpload = 0; state.passivTimer = 0;
+  state.upgrades = makeUpgrades();
+}
+
+// ────────────────────────────────────────────────────────────
+// UTILS
+// ────────────────────────────────────────────────────────────
+function flagge(kuerzel) {
+  if (!kuerzel || kuerzel.length < 4) return kuerzel || '';
+  const c = kuerzel.slice(1, 3).toUpperCase();
+  const n1 = c.charCodeAt(0) - 65, n2 = c.charCodeAt(1) - 65;
+  if (n1 < 0 || n1 > 25 || n2 < 0 || n2 > 25) return kuerzel;
+  return String.fromCodePoint(0x1F1E6 + n1) + String.fromCodePoint(0x1F1E6 + n2);
+}
+
+function fmt(n) {
+  const a = Math.abs(n);
+  if (a >= 1e9) return (n / 1e9).toFixed(1) + ' Mrd.';
+  if (a >= 1e6) return (n / 1e6).toFixed(1) + ' Mio.';
+  if (a >= 1e3) return (n / 1e3).toFixed(1) + ' K';
+  return Math.floor(n).toString();
+}
+
+function zeige(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function schliesseOverlay(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+// ────────────────────────────────────────────────────────────
+// AUDIO  (Web Audio API — same frequencies as Godot)
+// ────────────────────────────────────────────────────────────
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function spieleTon(freqs, dur, vol) {
+  try {
+    const ctx = getCtx(), now = ctx.currentTime;
+    freqs.forEach(f => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.connect(g); g.connect(ctx.destination);
+      osc.frequency.value = f;
+      g.gain.setValueAtTime(vol / freqs.length, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.start(now); osc.stop(now + dur + 0.05);
+    });
+  } catch(e) {}
+}
+const sndKlick   = () => spieleTon([880,1320], 0.18, 0.28);
+const sndUpgrade = () => spieleTon([440,554,659], 0.4, 0.3);
+const sndNav     = () => spieleTon([440], 0.13, 0.22);
+
+// ────────────────────────────────────────────────────────────
+// SAVE / LOAD  (localStorage)
+// ────────────────────────────────────────────────────────────
+function speichern() {
+  const d = {
+    ruhm: state.ruhm,
+    gesamtEingezahlt: state.gesamtEingezahlt,
+    letzterAktiv: Date.now() / 1000,
+    weihenAnzahl: state.weihenAnzahl,
+    upgrades: state.upgrades.map(u => ({anzahl: u.anzahl, kosten: u.kosten})),
+  };
+  localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+  ladeRuhmHoch();
+}
+
+function laden() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    state.ruhm = d.ruhm || 0;
+    state.letzterHochgeladen = state.ruhm;
+    state.gesamtEingezahlt = d.gesamtEingezahlt || 0;
+    state.weihenAnzahl = d.weihenAnzahl || 0;
+    state.ruhmProSek = 0; state.klickKraft = 1;
+    const gespeichert = d.upgrades || [];
+    for (let i = 0; i < Math.min(6, gespeichert.length); i++) {
+      state.upgrades[i].anzahl = gespeichert[i].anzahl;
+      state.upgrades[i].kosten = gespeichert[i].kosten;
+      if (state.upgrades[i].typ === 'klick')
+        state.klickKraft = 1 + state.upgrades[i].anzahl * state.upgrades[i].klick;
+      else
+        state.ruhmProSek += state.upgrades[i].rps * state.upgrades[i].anzahl;
+    }
+    aktualisiereBonus();
+    if (d.letzterAktiv && state.ruhmProSek > 0) {
+      const weg = Math.min(Date.now() / 1000 - d.letzterAktiv, 3600);
+      if (weg > 0) state.ruhm += state.ruhmProSek * state.weihenMult * weg;
+    }
+  } catch(e) {}
+}
+
+// ────────────────────────────────────────────────────────────
+// FIREBASE
+// ────────────────────────────────────────────────────────────
+async function ladeRuhmHoch() {
+  const zuwachs = Math.floor(state.ruhm) - Math.floor(state.letzterHochgeladen);
+  if (zuwachs <= 0) return;
+  const cap = 30 * 200 + 500;
+  const z = Math.min(zuwachs, cap);
+  state.letzterHochgeladen = Math.floor(state.ruhm);
+  state.gesamtEingezahlt += z;
+  const key = state.landName.replace(/ /g, '_');
+  try {
+    const r = await fetch(`${DB_URL}/laender/${key}.json`);
+    const cur = (await r.json()) || 0;
+    await fetch(`${DB_URL}/laender/${key}.json`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(cur + z),
+    });
+  } catch(e) {}
+}
+
+async function ladeRang() {
+  try {
+    const r = await fetch(`${DB_URL}/laender.json`);
+    const d = await r.json();
+    if (!d) { state.rangText = 'Rang: –'; return; }
+    const key = state.landName.replace(/ /g, '_');
+    const liste = Object.entries(d).map(([k,v]) => ({k,v})).sort((a,b) => b.v - a.v);
+    const idx = liste.findIndex(e => e.k === key);
+    state.rangText = idx >= 0 ? `🏆 Rang #${idx+1} von ${liste.length}` : 'noch nicht platziert';
+  } catch(e) { state.rangText = 'Rang: –'; }
+  const el = document.getElementById('rang-anzeige');
+  if (el) el.textContent = state.rangText;
+}
+
+// ────────────────────────────────────────────────────────────
+// BONUS
+// ────────────────────────────────────────────────────────────
+function aktualisiereBonus() {
+  let s = 0;
+  for (const sw of BONUS_SCHWELLEN) { if (state.gesamtEingezahlt >= sw) s++; else break; }
+  state.weihenMult = 1.0 + s * 0.15;
+}
+
+function naechsteSchwelle() {
+  for (const sw of BONUS_SCHWELLEN) if (state.gesamtEingezahlt < sw) return sw;
+  return -1;
+}
+
+// ────────────────────────────────────────────────────────────
+// DISPLAY
+// ────────────────────────────────────────────────────────────
+function aktualisiereAnzeige() {
+  document.getElementById('ruhm-anzeige').textContent = '⚔  ' + fmt(state.ruhm);
+  const rpsEff = state.ruhmProSek * state.weihenMult;
+  let rpsT = '+' + fmt(rpsEff) + ' / Sek';
+  if (state.weihenAnzahl > 0) rpsT += `  (×${state.weihenMult.toFixed(2)})`;
+  document.getElementById('rps-anzeige').textContent = rpsT;
+  document.getElementById('land-anzeige').textContent = flagge(state.landFlagge) + '  ' + state.landName;
+  document.getElementById('rang-anzeige').textContent = state.rangText;
+
+  const wb = document.getElementById('weihen-btn');
+  wb.textContent = '🏛  Ruhm weihen  (' + fmt(state.ruhm) + ')';
+  wb.disabled = Math.floor(state.ruhm) <= 0;
+
+  document.querySelectorAll('.upg-btn').forEach((btn, i) => {
+    const u = state.upgrades[i];
+    if (!u) return;
+    btn.textContent = u.typ === 'klick'
+      ? `${UPGRADE_EMOJIS[i]}  ${UPGRADE_NAMES[i]}  ×${u.anzahl}\n${fmt(u.kosten)} Ruhm  ·  +${u.klick} /Klick`
+      : `${UPGRADE_EMOJIS[i]}  ${UPGRADE_NAMES[i]}  ×${u.anzahl}\n${fmt(u.kosten)} Ruhm  ·  +${fmt(u.rps)}/Sek`;
+    btn.disabled = state.ruhm < u.kosten;
+  });
+}
+
+// ────────────────────────────────────────────────────────────
+// FLOAT LABELS
+// ────────────────────────────────────────────────────────────
+function spawnFloat(x, y, text, color = '#FFD700') {
+  const el = document.createElement('div');
+  el.className = 'float-lbl';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top  = y + 'px';
+  el.style.color = color;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), {once: true});
+}
+
+// ────────────────────────────────────────────────────────────
+// CLICK
+// ────────────────────────────────────────────────────────────
+function onKlick(e) {
+  state.ruhm += state.klickKraft * state.weihenMult;
+  aktualisiereAnzeige();
+  sndKlick();
+
+  const btn = document.getElementById('klick-btn');
+  btn.classList.remove('flash-gold');
+  void btn.offsetWidth;
+  btn.classList.add('flash-gold');
+
+  const rect = btn.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : (e.clientX || rect.left + rect.width / 2);
+  const cy = e.touches ? e.touches[0].clientY : (e.clientY || rect.top  + rect.height / 2);
+  spawnFloat(cx + (Math.random() * 80 - 40), cy - 20, '⚔ +' + fmt(state.klickKraft * state.weihenMult));
+}
+
+// ────────────────────────────────────────────────────────────
+// UPGRADES
+// ────────────────────────────────────────────────────────────
+function kaufeUpgrade(i) {
+  const u = state.upgrades[i];
+  if (state.ruhm < u.kosten) return;
+  state.ruhm -= u.kosten;
+  u.anzahl++;
+  if (u.typ === 'klick') state.klickKraft += u.klick;
+  else state.ruhmProSek += u.rps;
+  u.kosten = Math.floor(u.kosten * 1.5);
+  aktualisiereAnzeige();
+  sndUpgrade();
+  const btns = document.querySelectorAll('.upg-btn');
+  if (btns[i]) {
+    const r = btns[i].getBoundingClientRect();
+    spawnFloat(r.left + r.width / 2 + (Math.random() * 60 - 30), r.top, UPGRADE_EMOJIS[i] + ' +1');
+  }
+}
+
+// ────────────────────────────────────────────────────────────
+// WEIHEN
+// ────────────────────────────────────────────────────────────
+function zeigeWeihenDialog() {
+  if (Math.floor(state.ruhm) <= 0) return;
+  document.getElementById('weihen-info').textContent =
+    fmt(state.ruhm) + ' Ruhm für ' + state.landName + '\nAlle Upgrades werden zurückgesetzt!';
+  const ns = naechsteSchwelle();
+  let bt = '';
+  if (state.weihenMult > 1) bt = `Aktueller Bonus: ×${state.weihenMult.toFixed(2)}`;
+  if (ns > 0) {
+    const f = Math.max(0, ns - state.gesamtEingezahlt);
+    bt += (bt ? '\n' : '') + `Nächste Stufe: ${fmt(ns)} geweiht (noch ${fmt(f)} fehlen)`;
+  }
+  document.getElementById('weihen-bonus').textContent = bt;
+  document.getElementById('ov-weihen').style.display = 'flex';
+}
+
+function weiheRuhm() {
+  schliesseOverlay('ov-weihen');
+  const betrag = Math.floor(state.ruhm);
+  ladeRuhmHoch();
+  state.weihenAnzahl++;
+  aktualisiereBonus();
+  state.ruhm = 0; state.letzterHochgeladen = 0;
+  state.ruhmProSek = 0; state.klickKraft = 1;
+  state.upgrades = makeUpgrades();
+  aktualisiereAnzeige();
+  bauUpgradeBtns();
+  sndUpgrade();
+  const el = document.createElement('div');
+  el.className = 'weihe-fb';
+  el.textContent = `🏛 +${fmt(betrag)} für ${state.landName} geweiht!`;
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove(), {once: true});
+}
+
+// ────────────────────────────────────────────────────────────
+// HELDENAKTE PANEL
+// ────────────────────────────────────────────────────────────
+function zeigeBeitragPanel() {
+  document.getElementById('btr-land').textContent = flagge(state.landFlagge) + '  ' + state.landName;
+  document.getElementById('btr-rang').textContent = state.rangText;
+  document.getElementById('btr-ruhm').textContent = fmt(state.ruhm) + '  ⚔';
+  document.getElementById('btr-rps').textContent  = '+' + fmt(state.ruhmProSek * state.weihenMult) + '  pro Sekunde';
+  document.getElementById('btr-geweiht').textContent = fmt(state.gesamtEingezahlt) + '  🏛';
+  document.getElementById('btr-bonus').textContent =
+    state.weihenMult > 1 ? `Weihe-Bonus ×${state.weihenMult.toFixed(2)}` : '';
+  const ns = naechsteSchwelle();
+  document.getElementById('btr-naechste').textContent = ns > 0
+    ? `Nächste Stufe: ${fmt(ns)} geweiht  (noch ${fmt(Math.max(0, ns - state.gesamtEingezahlt))})`
+    : 'Maximaler Bonus erreicht!';
+  const einh = document.getElementById('btr-einheiten');
+  einh.innerHTML = '';
+  state.upgrades.forEach((u, i) => {
+    const p = document.createElement('p');
+    p.style.cssText = 'font-size:14px;color:#f0f0f0;margin:3px 0';
+    p.textContent = `${UPGRADE_EMOJIS[i]}  ${UPGRADE_NAMES[i]}  ×${u.anzahl}`;
+    einh.appendChild(p);
+  });
+  document.getElementById('ov-beitrag').style.display = 'flex';
+}
+
+// ────────────────────────────────────────────────────────────
+// LEADERBOARD
+// ────────────────────────────────────────────────────────────
+let alleEintraege = [];
+
+async function ladeRangliste() {
+  document.getElementById('rang-liste').textContent = 'Laden...';
+  try {
+    const r = await fetch(`${DB_URL}/laender.json`);
+    const d = await r.json();
+    if (!d) { document.getElementById('rang-liste').textContent = 'Keine Daten.'; return; }
+    alleEintraege = Object.entries(d).map(([k,v]) => ({k,v})).sort((a,b) => b.v - a.v);
+    zeigeRangliste('');
+  } catch(e) {
+    document.getElementById('rang-liste').textContent = 'Fehler beim Laden.';
+  }
+}
+
+function zeigeRangliste(filter) {
+  const c = document.getElementById('rang-liste');
+  c.innerHTML = '';
+  let shown = 0;
+  alleEintraege.forEach((e, i) => {
+    const name = e.k.replace(/_/g, ' ');
+    if (filter && !name.toLowerCase().includes(filter.toLowerCase())) return;
+    const div = document.createElement('div');
+    div.className = 'rang-entry';
+    let medal = '';
+    if      (i === 0) { medal = '🥇 '; div.classList.add('r-gold'); }
+    else if (i === 1) { medal = '🥈 '; div.classList.add('r-silver'); }
+    else if (i === 2) { medal = '🥉 '; div.classList.add('r-bronze'); }
+    else              medal = `${i+1}.  `;
+    div.textContent = medal + name + '  —  ' + fmt(e.v) + ' Ruhm';
+    c.appendChild(div);
+    shown++;
+  });
+  if (!shown) c.textContent = 'Kein Eintrag gefunden.';
+}
+
+// ────────────────────────────────────────────────────────────
+// COUNTRY SELECTION
+// ────────────────────────────────────────────────────────────
+let gefilterteLaender = [];
+
+function zeigeLaender(filter) {
+  gefilterteLaender = filter
+    ? LAENDER.filter(l => l.n.toLowerCase().includes(filter.toLowerCase()))
+    : [...LAENDER];
+  const liste = document.getElementById('land-liste');
+  liste.innerHTML = '';
+  gefilterteLaender.forEach((land, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'land-btn';
+    btn.textContent = flagge(land.f) + '  ' + land.n;
+    btn.addEventListener('click', () => wahleLand(i));
+    liste.appendChild(btn);
+  });
+}
+
+function wahleLand(idx) {
+  const land = gefilterteLaender[idx];
+  localStorage.setItem(LAND_KEY, land.n + '|' + land.f);
+  startSpiel(land.n, land.f);
+}
+
+// ────────────────────────────────────────────────────────────
+// UPGRADE BUTTONS
+// ────────────────────────────────────────────────────────────
+function bauUpgradeBtns() {
+  const list = document.getElementById('upgrades-list');
+  list.innerHTML = '';
+  state.upgrades.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.className = `upg-btn upg-${i}`;
+    btn.addEventListener('click', () => kaufeUpgrade(i));
+    list.appendChild(btn);
+  });
+}
+
+// ────────────────────────────────────────────────────────────
+// START GAME
+// ────────────────────────────────────────────────────────────
+function startSpiel(landName, landFlagge) {
+  state.landName   = landName;
+  state.landFlagge = landFlagge;
+  laden();
+  document.getElementById('klick-btn').textContent = `Für ${landName} klicken!`;
+  bauUpgradeBtns();
+  zeige('screen-main');
+  aktualisiereAnzeige();
+  ladeRang();
+}
+
+// ────────────────────────────────────────────────────────────
+// GAME LOOP
+// ────────────────────────────────────────────────────────────
+let prevTs = null;
+
+function loop(ts) {
+  if (prevTs !== null && document.getElementById('screen-main').classList.contains('active')) {
+    const dt = Math.min((ts - prevTs) / 1000, 0.5);
+    state.ruhm += state.ruhmProSek * state.weihenMult * dt;
+    state.letzterUpload  += dt;
+    state.passivTimer    += dt;
+
+    if (state.letzterUpload >= 30) {
+      state.letzterUpload = 0;
+      ladeRuhmHoch();
+    }
+
+    if (state.passivTimer >= PASSIV_INT) {
+      state.passivTimer = 0;
+      const btns = document.querySelectorAll('.upg-btn');
+      state.upgrades.forEach((u, i) => {
+        if (u.anzahl > 0 && u.typ === 'rps' && btns[i]) {
+          const income = u.rps * u.anzahl * PASSIV_INT * state.weihenMult;
+          const r = btns[i].getBoundingClientRect();
+          spawnFloat(
+            r.left + 10 + Math.random() * Math.max(0, r.width - 60),
+            r.top,
+            '+' + fmt(income),
+            'rgba(200,200,200,0.8)'
+          );
+        }
+      });
+    }
+
+    aktualisiereAnzeige();
+  }
+  prevTs = ts;
+  requestAnimationFrame(loop);
+}
+
+// ────────────────────────────────────────────────────────────
+// INIT
+// ────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Country search
+  document.getElementById('land-suche').addEventListener('input', e => zeigeLaender(e.target.value));
+  zeigeLaender('');
+
+  // Click button (touch + mouse)
+  const kb = document.getElementById('klick-btn');
+  kb.addEventListener('click', onKlick);
+
+  // Nav buttons
+  document.getElementById('btn-land-wechseln').addEventListener('click', () => {
+    sndNav();
+    speichern();
+    localStorage.removeItem(LAND_KEY);
+    localStorage.removeItem(SAVE_KEY);
+    resetState();
+    zeige('screen-land');
+  });
+  document.getElementById('btn-rangliste').addEventListener('click', () => {
+    sndNav();
+    speichern();
+    zeige('screen-rangliste');
+    ladeRangliste();
+  });
+  document.getElementById('btn-beitrag').addEventListener('click', () => {
+    sndNav();
+    zeigeBeitragPanel();
+  });
+  document.getElementById('weihen-btn').addEventListener('click', () => {
+    sndNav();
+    zeigeWeihenDialog();
+  });
+  document.getElementById('weihen-ja').addEventListener('click', weiheRuhm);
+  document.getElementById('btn-zurueck').addEventListener('click', () => {
+    sndNav();
+    zeige('screen-main');
+  });
+  document.getElementById('rang-suche').addEventListener('input', e => zeigeRangliste(e.target.value));
+
+  // Auto-save on hide
+  window.addEventListener('beforeunload', speichern);
+  window.addEventListener('pagehide', speichern);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') speichern();
+  });
+
+  // Start loop
+  requestAnimationFrame(loop);
+
+  // Resume from saved country
+  const savedLand = localStorage.getItem(LAND_KEY);
+  if (savedLand) {
+    const parts = savedLand.split('|');
+    if (parts.length >= 2) { startSpiel(parts[0], parts[1]); return; }
+  }
+  zeige('screen-land');
+});
+</script>
+</body>
+</html>
